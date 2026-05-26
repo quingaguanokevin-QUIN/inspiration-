@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>PARA TI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;700;900&family=Cormorant+Garamond:ital,wght@1,300&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #ffb3c6;
+            --secondary: #ff809f;
+            --accent: #ffd1dc;
+            --text-glow: 0 0 15px rgba(255, 179, 198, 0.6), 0 0 30px rgba(255, 128, 159, 0.4);
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            margin: 0; 
+            overflow: hidden; 
+            background-color: #030102; 
+            font-family: 'Montserrat', sans-serif; 
+            color: white; 
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        #canvas-container { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 1; }
+
+        /* CONTAINER DEL CIELO */
+        #contenedor-cielo {
+            position: absolute;
+            top: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            width: 100%;
+            max-width: 800px;
+            height: 120px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 2s ease;
+        }
+
+        /* 🌟 LETRERO FLOTANTE BIEN ESCRITO */
+        #letrero-cielo {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 900;
+            font-size: 3rem;
+            letter-spacing: 6px;
+            color: #ffffff;
+            text-align: center;
+            text-shadow: 0 0 10px #ff809f, 0 0 25px #ff1493, 0 0 50px #ff0055;
+            animation: flotarCielo 4s ease-in-out infinite alternate;
+            z-index: 2;
+        }
+
+        /* 🎆 EFECTO DE JUEGOS PIROTECNICOS (CHISPAS) */
+        .chispa {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 1;
+            animation: explotarChispa 1.5s ease-out infinite;
+        }
+
+        @keyframes flotarCielo {
+            0% { transform: translateY(0px) scale(1); text-shadow: 0 0 10px #ff809f, 0 0 20px #ff1493; }
+            100% { transform: translateY(-10px) scale(1.02); text-shadow: 0 0 20px #ffb3c6, 0 0 40px #ff1493, 0 0 70px #ff0055; }
+        }
+
+        @keyframes explotarChispa {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--mx), var(--my)) scale(0); opacity: 0; }
+        }
+
+        /* Pantalla de Inicio */
+        #intro-screen {
+            position: absolute; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: radial-gradient(circle at center, rgba(30,10,20,0.8) 0%, rgba(0,0,0,1) 100%);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 100; transition: opacity 2.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        #intro-screen h1 {
+            font-family: 'Cormorant Garamond', serif; font-weight: 300; font-style: italic; font-size: 3.5rem; letter-spacing: 6px; 
+            margin-bottom: 2rem; text-align: center; text-shadow: var(--text-glow); color: var(--accent);
+            opacity: 0; transform: translateY(20px); animation: fadeIn 3s ease forwards 0.5s;
+        }
+
+        #error-msg { font-size: 0.9rem; color: #ff6b6b; margin-bottom: 20px; text-align: center; display: none; }
+
+        @keyframes fadeIn { to { opacity: 1; transform: translateY(0); } }
+
+        #btn-enter {
+            padding: 12px 45px; font-size: 1rem; font-weight: 300; background: transparent; color: var(--accent);
+            border: 1px solid rgba(255, 179, 198, 0.4); border-radius: 50px; cursor: pointer; transition: all 0.5s ease; 
+            font-family: inherit; letter-spacing: 4px; box-shadow: 0 0 20px rgba(255, 179, 198, 0.1);
+            opacity: 0; animation: fadeIn 3s ease forwards 1.5s;
+        }
+
+        #btn-enter:hover { background: rgba(255, 179, 198, 0.1); border-color: var(--primary); box-shadow: var(--text-glow); transform: scale(1.05); }
+
+        /* Tarjeta de Mensaje */
+        #message-card {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -40%) scale(0.95);
+            width: 85%; max-width: 450px; padding: 50px 40px; text-align: center;
+            background: linear-gradient(135deg, rgba(25, 10, 15, 0.7) 0%, rgba(10, 5, 10, 0.9) 100%);
+            backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 179, 198, 0.3); border-radius: 30px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.8), inset 0 0 30px rgba(255, 179, 198, 0.1);
+            z-index: 50; opacity: 0; pointer-events: none; transition: all 0.6s cubic-bezier(0.165, 0.84, 0.44, 1);
+        }
+        
+        #message-card.active { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1); }
+
+        #card-icon { font-size: 3.5rem; margin-bottom: 15px; filter: drop-shadow(0 0 20px rgba(255,179,198,0.8)); }
+        #card-title { font-family: 'Montserrat', sans-serif; font-size: 0.9rem; letter-spacing: 3px; color: var(--primary); margin-bottom: 15px; text-transform: uppercase; }
+        #card-text { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 1.8rem; line-height: 1.4; font-weight: 300; margin-bottom: 35px; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+
+        #btn-close {
+            background: transparent; border: 1px solid rgba(255,255,255,0.3); color: rgba(255,255,255,0.8);
+            padding: 10px 30px; border-radius: 30px; cursor: pointer; font-family: 'Montserrat', sans-serif;
+            font-size: 0.8rem; letter-spacing: 2px; transition: 0.4s; font-weight: 300;
+        }
+        #btn-close:hover { background: rgba(255,255,255,0.05); border-color: #fff; color: #fff; box-shadow: 0 0 15px rgba(255,255,255,0.2); }
+
+        #crosshair {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.3);
+            z-index: 40; pointer-events: none; transition: 0.3s ease;
+        }
+        #crosshair.active { background: rgba(255,255,255,1); box-shadow: 0 0 15px var(--primary); transform: translate(-50%, -50%) scale(2); }
+
+        @media (max-width: 600px) {
+            #letrero-cielo { font-size: 1.8rem; letter-spacing: 3px; }
+            #contenedor-cielo { top: 20px; }
+        }
+    </style>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+
+    <div id="contenedor-cielo">
+        <div id="letrero-cielo">FELIZ CUMPLEAÑOS</div>
+    </div>
+
+    <div id="intro-screen">
+        <h1>POR TUS CUMPLEAÑOS, ESTE UNIVERSO ESCONDE UN DETALLE PARA TI</h1>
+        <p id="error-msg">⚠️ Servidor local requerido.</p>
+        <button id="btn-enter">AVERIGUAR</button>
+    </div>
+
+    <div id="crosshair"></div>
+
+    <div id="message-card">
+        <div id="card-icon">✨</div>
+        <div id="card-title">Lo que me gusta de ti</div>
+        <p id="card-text">Mensaje</p>
+        <button id="btn-close">CERRAR</button>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+        const emojisPosibles = ['❤️', '💕', '💖', '💗', '💓', '🤩', '✨', '🌹', '🥺', '🫶', '😊', '♡', '😫', '🤭', '💌'];
+        const paletaColores = ['#ffb3c6', '#ff809f', '#ffd1dc', '#ffffff', '#ff99b3'];
+
+        const frases = [
+            "Cuando me miras siento que te importo, pero sé que es solo mi imaginación jajaja, pero es bonito imaginarme", "Me quedo foco viendo tus ojos y escuchandote hablar y me olvido de todo lo demás", "Escuchar tu voz me da una calma y una tranquilidad, que no sé ni cómo explicar", "Admiro lo inteligente que eres, y lo mucho que sabes de tantas cosas, me encanta aprender contigo",
+            "Estar cerca de ti y hablar contigo me da una paz que no encuentro en ningún lado", "Desde que te ví, me siento diferente, a lo mejor no sé por que, pero se que el motivo eres tú",
+            "Me cambia el humor por completo con solo escucharte", "Soy complicado de entender, pero cuando te conocí, supe quien era yo", "Saber que cuento con tu compañía pase lo que pase es lo mejor que tengo", "Me encanta tu energía, siempre me motivó cuando ando con un bajón",
+            "Cuando me hablas, y sonries siempre me pones nervioso", "El querer verte aunque sea un ratito será mi plan que no diré que no", "Ser compañeros de la U, me motiva a esforzarme dia a dia", "Sé que me dijiste solo amigos, pero mientras me permitas por tí esperaría", "Tu forma de hablar es tan tranquilizante de escucharla", "La verdad también soy orgulloso, pero por tí la estoy perdiendo y no me arrepiento", "Eres de las pocas personas que me han hecho sentir que puedo ser yo mismo sin miedo a ser juzgado",
+            "Soy malisimo expresando lo que siento, pero creo que lo que más me gusta de ti es que eres tú misma, sin miedo a mostrarlo", 
+            "Always me gustaban leer cosas sin sentido, pero te conocí, ahora solo leo cosas que me hagan inspirar", "Eres tan auténtica que me inspiras a ser mejor persona", "Me encanta tu forma de ser, sencila y reservada", "Viví atrapado en mi pasado, pero te conocí y volví a sentir algo sincero por alguien",
+            "No soy bueno expresando mis sentimientos, pero contigo lo estoy intentando", "No sé las cosas que te gustan, pero creeme que me intersarian saberlo", "Siento que tu y yo encajamos, pero no sé si es solo mi imaginación, pero me gusta pensar que sí", "Me gusta que seas tan misteriosa, me intrigigas cada vez más", "Me encanta cuando hablas y hablas, y no quiero que pares de hablar",
+            "Me encanta ver cómo apuntas alto con las cosas que quieres hacer", "Tus cosas nunca son aburridas, son los que más me gusta escuchar", "Tus esfuerzos y tus logros los veo con mucho orgullo", "No sé tu comida favorita, tus miedos, tus sueños, pero me encantaría saberlo", "Eres tan reservada y misteriosa que me intrigas cada vez más", "Me gusta cuando platico contigo, y hablas y hablas que quisiera que no pares de hablar",
+            "Sabes tantas cosas que siempre termino aprendiendo algo de ti", "Sé que me dijiste solo amigos pero como dejar de admirar tanto a una persona que cumple mis espectativas", 
+            "Tanto cosa que digo, creerias que la IA lo hizo por mi, pero crees que ella se exprese acorde a lo que yo pienso de ti? No, cada palabra que escribí es lo que siento y pienso de ti, y es lo que me inspiras a sentir",
+            "Tienes una carita que me quedaría viéndolo horas", "No entiendo como alguien de tu pasado no supo apreciar lo maravilosa que eres,¡Fuera mi caso, te cuidaria de la forma mas especial posible!, y se que nada es como uno se imagina, pero por ti lucharia", 
+            "Creeria que nadie te lo haya dicho, pero tu sencillez es lo que te hace hermosa", "Me tomó dias escribir y expresar tanto de ti, pero como no hacerlo si con solo pensarte me vuela la inspiración",
+            "Eres fría por mensaje, pero eres el mensaje que siempre espero", "Se que no soy la mejor persona, pero aseguraria que por tí haria lo imposible", 
+            "Saber que me vas a escuchar me quita un peso de encima", "No somos nada, y a lo mejor nunca lo seremos,pero me alegro el haberte conocido", "Me dejas pensando por horas con las cosas que me dices",
+            "Eres el motivo de mis días y tu sonrisa me motiva a seguir", "Ir a clases me inspira porque sé que el único motivo ahí eres tú", "Mis días tristes los hago bonitos solo con ponerme a pensarte", "Nunca había admirado tanto a alguien como te admiro a ti",
+            "Eres fría, lo sé, pero si me dejaras ser recolector de tus sonrisas lo sería", "Mientras más fría te pones, más me interesas y más esperanzas tengo", "Contigo no es obsesión, ¿o cómo me explico que te pienso a diario?", "No pido mucho a la vida, solo pediria poder tener la oportunidad de cuidarte y estar para ti"
+        ];
+
+        const interactiveData = frases.map((frase, i) => {
+            return {
+                id: i,
+                emoji: emojisPosibles[Math.floor(Math.random() * emojisPosibles.length)],
+                color: paletaColores[Math.floor(Math.random() * paletaColores.length)],
+                title: frase,
+                card: "Lady, se que hoy es tu cumpleaños, y queria decirte que.... ⬆️"
+            };
+        });
+
+        // Información especial para el clic en el Sol Central
+        const dataSolCentral = {
+            emoji: '👑',
+            color: '#ffd700',
+            title: 'DEDICATORIA:',
+            card: 'DE KEVIN, PARA LADY🎂🎉' 
+        };
+
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x030102, 0.0015);
+
+        const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 2000);
+        camera.position.set(0, 95, 185);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.4;
+        container.appendChild(renderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true; controls.dampingFactor = 0.04;
+        controls.autoRotate = true; controls.autoRotateSpeed = 0.15;
+        controls.maxDistance = 400; controls.minDistance = 40;
+
+        const renderScene = new RenderPass(scene, camera);
+        const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 2.0, 0.7, 0.1);
+        const composer = new EffectComposer(renderer);
+        composer.addPass(renderScene); composer.addPass(bloomPass);
+
+        // Sol Central Estético e Interactivo
+        function crearSolFuego() {
+            const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createRadialGradient(256, 256, 10, 256, 256, 240);
+            grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.3, '#ff809f'); grad.addColorStop(0.6, '#ff1493'); grad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = grad; ctx.fillRect(0, 0, 512, 512);
+            const texture = new THREE.CanvasTexture(canvas);
+            const material = new THREE.SpriteMaterial({ map: texture, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+            const sprite = new THREE.Sprite(material); 
+            sprite.scale.set(38, 38, 1); 
+            // Guardar su información en userData para identificarlo en el clic
+            sprite.userData = { esSolCentral: true, data: dataSolCentral };
+            return sprite;
+        }
+        const solFuego = crearSolFuego(); scene.add(solFuego);
+
+        const luzSolar = new THREE.PointLight(0xff557f, 4, 350, 0.4); scene.add(luzSolar);
+
+        // Planetas
+        const planetasData = [
+            { radio: 2.2, distancia: 48, velocidad: 0.03, color: 0xff809f },  
+            { radio: 3.5, distancia: 64, velocidad: 0.02, color: 0xffb3c6 },  
+            { radio: 4.0, distancia: 80, velocidad: 0.015, color: 0xe6e6fa }, 
+            { radio: 3.0, distancia: 96, velocidad: 0.012, color: 0xffd1dc }, 
+            { radio: 6.5, distancia: 116, velocidad: 0.008, color: 0xff99b3 }, 
+            { radio: 5.5, distancia: 138, velocidad: 0.006, color: 0xffffff },
+            { radio: 4.5, distancia: 160, velocidad: 0.004, color: 0xdb7093 } 
+        ];
+        const planetasMeshes = [];
+        planetasData.forEach((pData) => {
+            const orbitaGeo = new THREE.BufferGeometry(); const puntosOrbita = [];
+            for(let i = 0; i <= 64; i++) { const angle = (i / 64) * Math.PI * 2; puntosOrbita.push(Math.cos(angle) * pData.distancia, 0, Math.sin(angle) * pData.distancia); }
+            orbitaGeo.setAttribute('position', new THREE.Float32BufferAttribute(puntosOrbita, 3));
+            const orbitaMat = new THREE.LineBasicMaterial({ color: 0xffb3c6, transparent: true, opacity: 0.12 });
+            const lineaOrbita = new THREE.Line(orbitaGeo, orbitaMat); scene.add(lineaOrbita);
+
+            const planetaGeo = new THREE.SphereGeometry(pData.radio, 32, 32);
+            const planetaMat = new THREE.MeshStandardMaterial({ color: pData.color, roughness: 0.4, metalness: 0.1, emissive: pData.color, emissiveIntensity: 0.2 });
+            const planetaMesh = new THREE.Mesh(planetaGeo, planetaMat);
+            planetaMesh.userData = { angle: Math.random() * Math.PI * 2, distancia: pData.distancia, velocidad: pData.velocidad };
+            scene.add(planetaMesh); planetasMeshes.push(planetaMesh);
+        });
+
+        // Estrellas
+        const starGeo = new THREE.BufferGeometry(); const starPos = new Float32Array(15000 * 3);
+        for(let i = 0; i < 15000; i++) {
+            const r = 50 + Math.pow(Math.random(), 2) * 350; const theta = Math.random() * 2 * Math.PI; const phi = Math.acos((Math.random() * 2 - 1) * 0.15); 
+            starPos[i*3] = r * Math.sin(phi) * Math.cos(theta); starPos[i*3+1] = r * Math.cos(phi) * (Math.random() * 0.5); starPos[i*3+2] = r * Math.sin(phi) * Math.sin(theta);
+        }
+        starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+        const starMat = new THREE.PointsMaterial({ size: 0.5, color: 0xffe6ea, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+        const stars = new THREE.Points(starGeo, starMat); scene.add(stars);
+
+        // Emojis
+        const interactiveSprites = [];
+        // Añadimos el Sol a la lista de elementos clickeables del Raycaster
+        interactiveSprites.push(solFuego);
+
+        function createEmojiHologramSprite(emojiText, colorHex) {
+            const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            const gradient = ctx.createRadialGradient(256, 256, 20, 256, 256, 220);
+            gradient.addColorStop(0, colorHex); gradient.addColorStop(0.4, colorHex + '55'); gradient.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = gradient; ctx.fillRect(0, 0, 512, 512);
+            ctx.font = '160px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffffff'; ctx.fillText(emojiText, 256, 270); 
+            const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
+            const material = new THREE.SpriteMaterial({ map: texture, transparent: true, blending: THREE.NormalBlending, depthWrite: false });
+            const sprite = new THREE.Sprite(material); sprite.scale.set(15, 15, 1); return sprite;
+        }
+
+        interactiveData.forEach((data, index) => {
+            const sprite = createEmojiHologramSprite(data.emoji, data.color);
+            const angle = (index / interactiveData.length) * Math.PI * 2 + Math.random(); const distance = 75 + (Math.random() * 120); const height = (Math.random() - 0.5) * 45;
+            sprite.position.set(Math.cos(angle) * distance, height, Math.sin(angle) * distance);
+            sprite.userData = { esSolCentral: false, data: data, angle: angle, distance: distance, baseY: height, speed: 0.0008 + Math.random() * 0.0015, bobSpeed: 1.2 + Math.random() * 1.8, originalScale: 15 };
+            scene.add(sprite); interactiveSprites.push(sprite);
+        });
+
+        const raycaster = new THREE.Raycaster(); const mouse = new THREE.Vector2();
+        const crosshair = document.getElementById('crosshair'); const cardModal = document.getElementById('message-card');
+        
+        window.addEventListener('mousemove', (event) => { mouse.x = (event.clientX / window.innerWidth) * 2 - 1; mouse.y = -(event.clientY / window.innerHeight) * 2 + 1; });
+
+        window.addEventListener('click', () => {
+            if (cardModal.classList.contains('active')) return;
+            raycaster.setFromCamera(mouse, camera); const intersects = raycaster.intersectObjects(interactiveSprites);
+            if (intersects.length > 0) {
+                const objetoClickeado = intersects[0].object; const data = objetoClickeado.userData.data;
+                
+                // Animación de escala rápida al clickear
+                if(!objetoClickeado.userData.esSolCentral) {
+                    objetoClickeado.scale.set(22, 22, 1); setTimeout(() => objetoClickeado.scale.set(15, 15, 1), 300);
+                }
+
+                document.getElementById('card-icon').innerText = data.emoji; document.getElementById('card-icon').style.textShadow = `0 0 20px ${data.color}`;
+                document.getElementById('card-title').innerText = data.title; document.getElementById('card-text').innerText = data.card;
+                cardModal.classList.add('active');
+            }
+        });
+
+        document.getElementById('btn-close').addEventListener('click', () => cardModal.classList.remove('active'));
+
+        // PIROTECNIA
+        const contenedorCielo = document.getElementById('contenedor-cielo');
+        const coloresPirotecnia = ['#ffd700', '#ff1493', '#ff69b4', '#ffffff', '#ff4500', '#00ffff'];
+
+        function lanzarChispaPirotecnia() {
+            if (contenedorCielo.style.opacity !== '1') return;
+            const chispa = document.createElement('div');
+            chispa.classList.add('chispa');
+            const origenX = Math.random() * window.innerWidth;
+            const origenY = 40 + Math.random() * 60;
+            chispa.style.left = `${origenX}px`; chispa.style.top = `${origenY}px`;
+            chispa.style.backgroundColor = coloresPirotecnia[Math.floor(Math.random() * coloresPirotecnia.length)];
+            chispa.style.boxShadow = `0 0 8px ${chispa.style.backgroundColor}`;
+            const angulo = Math.random() * Math.PI * 2; const distanciaExplosion = 40 + Math.random() * 80;
+            const mx = Math.cos(angulo) * distanciaExplosion; const my = Math.sin(angulo) * distanciaExplosion;
+            chispa.style.setProperty('--mx', `${mx}px`); chispa.style.setProperty('--my', `${my}px`);
+            document.body.appendChild(chispa);
+            setTimeout(() => { chispa.remove(); }, 1500);
+        }
+
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const elapsedTime = clock.getElapsedTime();
+
+            controls.update();
+            stars.rotation.y = elapsedTime * 0.003;
+
+            // Fuego del Sol Latiendo
+            const solPulse = 38 + Math.sin(elapsedTime * 6) * 2;
+            solFuego.scale.set(solPulse, solPulse, 1);
+
+            planetasMeshes.forEach((planeta) => {
+                const ud = planeta.userData; ud.angle += ud.velocidad; 
+                planeta.position.x = Math.cos(ud.angle) * ud.distancia; planeta.position.z = Math.sin(ud.angle) * ud.distancia;
+                planeta.rotation.y += 0.01; 
+            });
+
+            interactiveSprites.forEach((sprite) => {
+                if(sprite.userData.esSolCentral) return; // Saltamos la animación de órbita en el sol
+                const ud = sprite.userData; ud.angle += ud.speed;
+                sprite.position.x = Math.cos(ud.angle) * ud.distance; sprite.position.z = Math.sin(ud.angle) * ud.distance;
+                sprite.position.y = ud.baseY + Math.sin(elapsedTime * ud.bobSpeed + ud.angle) * 2.5;
+                const pulse = ud.originalScale + Math.sin(elapsedTime * 2.5 + ud.angle) * 1.2;
+                if(sprite.scale.x < 19) sprite.scale.set(pulse, pulse, 1);
+            });
+
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(interactiveSprites);
+            if(intersects.length > 0) { crosshair.classList.add('active'); document.body.style.cursor = 'pointer'; } 
+            else { crosshair.classList.remove('active'); document.body.style.cursor = 'default'; }
+
+            if(Math.random() < 0.4) { lanzarChispaPirotecnia(); }
+
+            composer.render();
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight); composer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        document.getElementById('btn-enter').addEventListener('click', () => {
+            const intro = document.getElementById('intro-screen'); intro.style.opacity = 0;
+            setTimeout(() => intro.style.display = 'none', 2500);
+            setTimeout(() => { contenedorCielo.style.opacity = '1'; }, 1000);
+
+            const targetZ = camera.position.z; camera.position.z = targetZ + 80;
+            const introInterval = setInterval(() => {
+                camera.position.z -= (camera.position.z - targetZ) * 0.05;
+                if(Math.abs(camera.position.z - targetZ) < 0.1) clearInterval(introInterval);
+            }, 16);
+        });
+        
+        animate();
+    </script>
+
+    <audio id="musicaFondo" src="musica.mp3" loop></audio>
+
+    <script>
+      function iniciarMusicaLocal() {
+        const musica = document.getElementById('musicaFondo');
+        if (musica) { musica.volume = 0.5; musica.play().catch(() => {}); }
+      }
+      document.getElementById('btn-enter').addEventListener('click', iniciarMusicaLocal);
+      document.addEventListener('click', iniciarMusicaLocal, { once: true });
+    </script>
+</body>
+</html>
